@@ -1,0 +1,28 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+# Local application data and bootstrap credentials
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/EDUCA_BOOTSTRAP_KEY.txt
+data/*.secret
+# Build and packaging output
+build/
+dist/
+*.zip
+
+# Local AI provider secrets (plain-text, filesystem permissions only)
+data/ai-provider.env
+
+# Local AI secret files, including custom database locations
+**/ai-provider.env
+.env.postgres
+postgres/.data/

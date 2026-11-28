@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <title>EDUCA App v8.2.0 – Proteção de sessão e portal docente</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-subject-theme="all" class="dark-theme portal-gate">
+  <div class="bg-canvas" aria-hidden="true">
+    <canvas id="bg3dCanvas"></canvas>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="bg-perspective-floor"></div>
+    <div class="geo-3d geo-cube"></div>
+    <div class="geo-3d geo-diamond"></div>
+    <div class="geo-3d geo-ring"></div>
+    <div class="bg-spotlight"></div>
+  </div>
+
+  <!-- ====== TELA DE ENTRADA: SEPARAÇÃO REAL PROFESSOR vs ESTUDANTE ====== -->
+  <section id="portalGate" aria-label="Escolha o Portal de Acesso">
+    <div class="gate-wrap">
+      <div class="gate-hero">
+        <span class="badge b-indigo" style="font-size:0.8rem; padding:5px 14px;">EDUCA App v8.2.0 • Portal docente e ferramentas pedagógicas</span>
+        <h1>Escolha seu Portal de Acesso</h1>
+        <p>Cada professor entra com sua <strong>Chave / PIN</strong> e vê automaticamente apenas a <strong>sua disciplina</strong> e todas as <strong>turmas do seu ano</strong> (ex.: Prof. de Geografia 5º Ano → 5º Ano A, 5º Ano B...), além do Estúdio IA com fundo 3D animado.</p>
+      </div>
+
+      <div class="gate-grid">
+        <!-- Cartão 1: Área do Professor / Coordenação -->
+        <div class="gate-card teacher-gate tilt-3d">
+          <div>
+            <span class="badge b-indigo" style="margin-bottom:8px;">Área Exclusiva Docente</span>
+            <h2>Portal do Professor / Coordenação</h2>
+            <p style="font-size:0.86rem; color:var(--text-muted); margin:6px 0 14px;">
+              Digite sua <strong>chave de acesso</strong>. O sistema libera apenas as disciplinas, séries e turmas autorizadas ao seu perfil.
+            </p>
+            <form id="gateTeacherForm">
+              <div class="form-grid" style="grid-template-columns: 1fr auto; align-items:end; margin-bottom:8px;">
+                <label class="field">Chave ou PIN do Professor
+                  <input type="password" id="gateTeacherKey" name="gateTeacherKey" autocomplete="current-password" placeholder="Digite sua chave de acesso" required>
+                </label>
+                <button type="submit" class="btn btn-primary">Entrar</button>
+              </div>
+              <div id="gateTeacherErr" style="color:var(--danger); font-size:0.82rem; font-weight:700; display:none; margin-bottom:8px;"></div>
+            </form>
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-top:10px;">
+            Acesso restrito a professores e equipe pedagógica autorizados. As credenciais não são exibidas nesta tela.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== APP SHELL (SEPARADO POR ROLE-TEACHER vs ROLE-STUDENT) ====== -->
+  <div id="appShell">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-logo" id="brandLogo">ED</div>
+          <div>
+            <h1 id="headerTitle">EDUCA App <span style="font-size:0.74rem; opacity:0.9; font-weight:700;">v8.2.0</span></h1>
+            <p id="headerSubtitle">Ambiente 3D adaptativo por matéria</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <button type="button" class="session-pill" id="btnSwitchPortal">
+            <span class="live-dot"></span>
+            <span id="sessionLabel">Sessão Ativa</span>
+            <span style="opacity:0.82; font-weight:600;">(Sair / Trocar)</span>
+          </button>
+          <button type="button" class="theme-btn" id="btnTheme">Modo Claro</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- BANNER DA CENA 3D DO CONTEÚDO (EX.: PALEOLÍTICO, SISTEMA SOLAR, EGITO...) -->
+      <section class="ai-scene-banner" id="activeSceneBanner" style="display:none;" aria-label="Cena 3D Ativa do Conteúdo">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="badge b-amber" id="activeSceneBadge">🎬 Cena 3D do Conteúdo</span>
+          <strong id="activeSceneTitle" style="font-size:0.92rem;">Pré-História &amp; Paleolítico</strong>
+          <span id="activeSceneSub" style="font-size:0.8rem; color:var(--text-muted);"></span>
+        </div>
+        <div class="btn-row">
+          <select id="sceneQuickPicker" name="sceneQuickPicker" aria-label="Trocar cenário 3D" style="width:auto; padding:5px 10px; font-size:0.78rem;"></select>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnResetSceneTheme">Tema da Matéria</button>
+        </div>
+      </section>
+
+      <!-- NAVEGAÇÃO EXCLUSIVA DO PROFESSOR -->
+      <nav class="desktop-nav" data-role-only="teacher" aria-label="Navegação do Professor">
+        <button type="button" class="nav-card tilt-3d active" data-view="viewTeacherAI">
+          <strong>✨ 1. Estúdio IA</strong>
+          <span>Busca Web, questões e Cena 3D</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewTeacherLessons">
+          <strong>2. Aulas</strong>
+          <span>Presets, colar texto e Plano A4</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewExams">
+          <strong>3. Provas A4</strong>
+          <span>Montar, Versão B e Cartão</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewGrader">
+          <strong>4. Corrigir Turma</strong>
+          <span>Teclado rápido + fila</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewBank">
+          <strong>5. Banco Manual</strong>
+          <span>Criar/editar questões CRUD</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewTeacherAnalytics">
+          <strong>6. Turmas &amp; BNCC</strong>
+          <span>Radar, reforço A4 e chaves</span>
+        </button>
+      </nav>
+
+      <!-- NAVEGAÇÃO EXCLUSIVA DO ESTUDANTE -->
+      <nav class="desktop-nav" data-role-only="student" aria-label="Navegação do Estudante">
+        <button type="button" class="nav-card tilt-3d active" data-view="viewStudentLessons">
+          <strong>1. Minhas Aulas</strong>
+          <span>Aulas 3D, exemplos e Baralho Flip</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewQuiz">
+          <strong>2. Praticar (Simulado)</strong>
+          <span>Quiz cronometrado e revisão de erros</span>
+        </button>
+        <button type="button" class="nav-card tilt-3d" data-view="viewStudentProgress">
+          <strong>3. Meu Progresso</strong>
+          <span>XP, nível e habilidades para revisar</span>
+        </button>
+      </nav>
+
+      <!-- KPIS EXCLUSIVOS DO PROFESSOR -->
+      <section class="kpi-grid" data-role-only="teacher" aria-label="Resumo Docente">
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Aulas da Disciplina</div>
+          <div class="kpi-value" id="tKpiContents">0</div>
+          <div class="kpi-sub" id="tKpiScopeSub">Prontas para aplicar e imprimir plano</div>
+        </div>
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Questões no Banco</div>
+          <div class="kpi-value" id="tKpiQuestions" style="color: var(--success);">0</div>
+          <div class="kpi-sub">Disponíveis para provas A4</div>
+        </div>
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Provas A4 Salvas</div>
+          <div class="kpi-value" id="tKpiExams" style="color: var(--warn);">0</div>
+          <div class="kpi-sub">Prontas para impressão e correção</div>
+        </div>
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Média Geral das Turmas</div>
+          <div class="kpi-value" id="tKpiAvg" style="color: var(--primary);">0%</div>
+          <div class="kpi-sub" id="tKpiAttemptsSub">0 avaliação(ões) lançadas</div>
+        </div>
+      </section>
+
+      <!-- KPIS EXCLUSIVOS DO ESTUDANTE -->
+      <section class="kpi-grid" data-role-only="student" aria-label="Resumo do Estudante">
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Aulas Concluídas</div>
+          <div class="kpi-value" id="sKpiCompleted">0/0</div>
+          <div class="kpi-sub" id="sKpiPctSub">0% da trilha completa</div>
+        </div>
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Minha Pontuação XP</div>
+          <div class="kpi-value" id="sKpiXp" style="color: var(--success);">0 XP</div>
+          <div class="kpi-sub" id="sKpiLevelSub">Nível: Explorador</div>
+        </div>
+        <div class="kpi-card tilt-3d">
+          <div class="kpi-label">Minha Média</div>
+          <div class="kpi-value" id="sKpiAvg" style="color: var(--primary);">0%</div>
+          <div class="kpi-sub" id="sKpiAttemptsSub">0 simulado(s) feitos</div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO PROFESSOR — ABA 1: ESTÚDIO IA + BUSCA WEB + CENA 3D      -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewTeacherAI" data-role-only="teacher">
+        <section class="panel ai-hero-panel">
+          <div class="panel-header">
+            <div>
+              <h2>✨ Estúdio EDUCA IA — Pesquise e Crie Aulas &amp; Questões em Segundos</h2>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+                Peça qualquer tema: a IA pesquisa fontes reais na web, cria questões com gabarito BNCC e transforma o fundo 3D do app no universo do conteúdo!
+              </div>
+            </div>
+            <div class="btn-row">
+              <span class="badge b-green" id="aiEngineStatusPill">Motor: EDUCA IA + Busca Web</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenAiConfig">⚙ Motor IA (Gemini / OpenAI / Ollama)</button>
+            </div>
+          </div>
+
+          <form id="aiGenerateForm">
+            <label class="field" style="margin-bottom:10px;">O que você quer criar hoje para sua turma?
+              <textarea id="aiPromptInput" name="aiPromptInput" class="ai-prompt-input" rows="2" placeholder="Ex.: Crie uma aula e 5 questões sobre o Período Paleolítico (Idade da Pedra Lascada) para o 6º Ano..." required></textarea>
+            </label>
+
+            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); margin-bottom:6px;">Sugestões em 1 clique (cada tema ativa seu próprio mundo 3D animado!):</div>
+            <div id="aiPromptChips" class="btn-row" style="margin-bottom:12px;"></div>
+
+            <div class="form-grid" style="margin-bottom:10px;">
+              <label class="field">Disciplina
+                <select id="aiSubject" name="aiSubject">
+                  <option value="ALL">Detectar automaticamente</option>
+                  <option value="História">História</option>
+                  <option value="Ciências">Ciências</option>
+                  <option value="Matemática">Matemática</option>
+                  <option value="Língua Portuguesa">Língua Portuguesa</option>
+                  <option value="Geografia">Geografia</option>
+                </select>
+              </label>
+              <label class="field">Ano / Série
+                <select id="aiGrade" name="aiGrade">
+                  <option value="5º Ano" selected>5º Ano</option>
+                  <option value="6º Ano">6º Ano</option>
+                  <option value="7º Ano">7º Ano</option>
+                  <option value="8º Ano">8º Ano</option>
+                  <option value="9º Ano">9º Ano</option>
+                  <option value="EJA">EJA</option>
+                </select>
+              </label>
+              <label class="field">Nº de Questões
+                <select id="aiCount" name="aiCount">
+                  <option value="3">3 questões</option>
+                  <option value="5" selected>5 questões</option>
+                  <option value="8">8 questões</option>
+                </select>
+              </label>
+              <label class="field">Formato
+                <select id="aiQType" name="aiQType">
+                  <option value="MIX" selected>Mista (Objetivas + Dissertativa)</option>
+                  <option value="MULTIPLA">Somente Múltipla Escolha (A-D)</option>
+                  <option value="DISSERTATIVA">Somente Dissertativas</option>
+                </select>
+              </label>
+              <label class="field">Dificuldade
+                <select id="aiDifficulty" name="aiDifficulty">
+                  <option value="Misto" selected>Misto (Progressivo)</option>
+                  <option value="Básico">Básico</option>
+                  <option value="Intermediário">Intermediário</option>
+                  <option value="Desafio">Desafio</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="btn-row" style="justify-content:space-between;">
+              <div class="btn-row">
+                <label class="check-inline"><input type="checkbox" id="aiWebSearchCheck" name="aiWebSearchCheck" checked> Pesquisar fontes reais na Web</label>
+                <label class="check-inline"><input type="checkbox" id="aiIncludeLessonCheck" name="aiIncludeLessonCheck" checked> Gerar Aula + Flashcards + Cena 3D</label>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnAiGoManual">Prefiro Criar Manualmente</button>
+                <button type="submit" class="btn btn-primary" id="btnAiGenerate" style="padding:10px 18px;">✨ Pesquisar com IA &amp; Gerar Agora</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="ai-status-bar" id="aiStatusBar">
+            <span class="ai-spinner"></span>
+            <span id="aiStatusText">Pesquisando fontes na Web, gerando questões BNCC e montando o ambiente 3D animado...</span>
+          </div>
+        </section>
+
+        <!-- RESULTADO INTERATIVO DA IA (EDITÁVEL + 1 CLIQUE P/ SALVAR OU MONTAR PROVA A4) -->
+        <div id="aiResultsWrap" style="display:none; flex-direction:column; gap:16px;">
+          <section class="panel">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <div>
+                <h2 id="aiResultTitle">Resultado Gerado pela EDUCA IA</h2>
+                <span class="badge b-indigo" id="aiEngineUsedBadge" style="margin-top:4px;"></span>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-success btn-sm" id="btnAiSaveQuestionsOnly">💾 Salvar Questões no Banco</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnAiSaveAndExam">📄 Salvar &amp; Montar Prova A4</button>
+                <button type="button" class="btn btn-warn btn-sm" id="btnAiPublishAll">🚀 Publicar Tudo (Aula 3D + Prova A4)</button>
+              </div>
+            </div>
+
+            <div id="aiSourcesSection" style="display:none; margin-bottom:12px;">
+              <div style="font-size:0.76rem; font-weight:800; color:var(--text-muted); margin-bottom:6px;">🌐 Fontes consultadas na pesquisa Web:</div>
+              <div class="ai-source-list" id="aiSourcesList"></div>
+            </div>
+
+            <div id="aiLessonPreviewBox" style="display:none; margin-bottom:14px;">
+              <div class="quiz-q-box" style="margin:0; border-left:4px solid var(--primary);">
+                <div class="panel-header" style="margin-bottom:6px;">
+                  <div>
+                    <span class="badge b-indigo" id="aiLessonMetaBadge">Aula IA</span>
+                    <strong id="aiLessonTitleText" style="margin-left:8px; font-size:1rem;"></strong>
+                  </div>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnAiEditLessonInModal">Editar Aula no Modal</button>
+                    <button type="button" class="btn btn-success btn-sm" id="btnAiPublishLessonOnly">Publicar Aula (com Cena 3D)</button>
+                  </div>
+                </div>
+                <p id="aiLessonSummaryText" style="margin:0 0 6px; font-size:0.86rem; color:var(--text-muted);"></p>
+                <div id="aiLessonBodyPreview" style="font-size:0.84rem; white-space:pre-line; max-height:140px; overflow-y:auto; padding:8px 10px; border-radius:8px; background:var(--surface-alt);"></div>
+              </div>
+            </div>
+
+            <div class="panel-header" style="margin-bottom:8px;">
+              <strong style="font-size:0.94rem;">Questões Geradas (<span id="aiSelectedCountLabel">0</span> selecionadas — edite ou desmarque se desejar)</strong>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Você tem controle total antes de salvar no banco.</span>
+            </div>
+            <div id="aiQuestionsList"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO PROFESSOR — ABA 2: AULAS & CRIAÇÃO ULTRA-PRÁTICA         -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewTeacherLessons" data-role-only="teacher">
+        <section class="panel highlight">
+          <div class="panel-header">
+            <h2>Criar Nova Aula em Segundos</h2>
+            <span class="badge b-amber" id="tEnvBadge">Ambiente 3D: Multidisciplinar</span>
+          </div>
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 10px;">
+            <div class="quiz-q-box" style="margin:0;">
+              <div style="font-weight:800; font-size:0.9rem; margin-bottom:6px;">⚡ Opção 1: Começar de um Modelo BNCC Pronto</div>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">Clique em um tema pronto e a aula já abre estruturada com exemplo e flashcards:</div>
+              <div id="lessonPresetChips" class="btn-row"></div>
+            </div>
+            <div class="quiz-q-box" style="margin:0;">
+              <div style="font-weight:800; font-size:0.9rem; margin-bottom:6px;">📋 Opção 2: Digitar Tema ou Colar Texto do Livro</div>
+              <div class="form-grid" style="grid-template-columns: 1fr auto; align-items:end; margin-bottom:6px;">
+                <label class="field">Tema / Título da Aula
+                  <input type="text" id="quickTopicInput" name="quickTopicInput" placeholder="Ex.: Multiplicação, Fotossíntese, Regiões...">
+                </label>
+                <button type="button" class="btn btn-primary" id="btnQuickDraft">Montar Rascunho</button>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenPasteWizard">Colar Texto Longo e Estruturar Automaticamente</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Aulas Cadastradas (<span id="tLessonsCountLabel">0</span>)</h2>
+            <button type="button" class="btn btn-primary btn-sm" id="btnNewContentManual">+ Aula do Zero</button>
+          </div>
+          <div class="form-grid" style="margin-bottom: 14px;">
+            <label class="field">Buscar aula ou BNCC
+              <input type="text" id="tFilterSearch" name="tFilterSearch" placeholder="Ex.: Frações, EF05MA07...">
+            </label>
+            <label class="field">Disciplina
+              <select id="tFilterSubject" name="tFilterSubject">
+                <option value="ALL">Todas as disciplinas</option>
+                <option value="Matemática">Matemática</option>
+                <option value="Língua Portuguesa">Língua Portuguesa</option>
+                <option value="Ciências">Ciências</option>
+                <option value="História">História</option>
+                <option value="Geografia">Geografia</option>
+              </select>
+            </label>
+            <label class="field">Ano / Série
+              <select id="tFilterGrade" name="tFilterGrade">
+                <option value="ALL">Todas as séries</option>
+                <option value="Educação Infantil">Educação Infantil</option>
+                <option value="1º Ano">1º Ano</option><option value="2º Ano">2º Ano</option><option value="3º Ano">3º Ano</option>
+                <option value="4º Ano">4º Ano</option><option value="5º Ano">5º Ano</option><option value="6º Ano">6º Ano</option>
+                <option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option>
+                <option value="EJA">EJA</option>
+              </select>
+            </label>
+          </div>
+          <div class="cards-grid" id="teacherContentsGrid"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO PROFESSOR — ABA 2: GERADOR DE PROVAS A4                  -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewExams" data-role-only="teacher">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Gerar e Salvar Nova Prova (A4)</h2>
+            <div class="seg-group" role="group" aria-label="Modo de montagem">
+              <button type="button" class="seg-btn active" id="btnExamModeAuto">Seleção Automática</button>
+              <button type="button" class="seg-btn" id="btnExamModeManual">Escolher Questões</button>
+            </div>
+          </div>
+          <form id="examCreateForm">
+            <div class="form-grid">
+              <label class="field">Título da Prova *
+                <input type="text" id="exTitle" name="exTitle" value="Avaliação Bimestral – 5º Ano" required>
+              </label>
+              <label class="field">Escola
+                <input type="text" id="exSchool" name="exSchool" value="Minha escola">
+              </label>
+              <label class="field">Professor(a)
+                <input type="text" id="exTeacher" name="exTeacher" placeholder="Preenchido automaticamente">
+              </label>
+            </div>
+            <div id="examAutoFields" class="form-grid">
+              <label class="field">Disciplina
+                <select id="exSubject" name="exSubject">
+                  <option value="ALL">Todas (Multidisciplinar)</option>
+                  <option value="Matemática">Matemática</option>
+                  <option value="Língua Portuguesa">Língua Portuguesa</option>
+                  <option value="Ciências">Ciências</option>
+                  <option value="História">História</option>
+                  <option value="Geografia">Geografia</option>
+                </select>
+              </label>
+              <label class="field">Série
+                <select id="exGrade" name="exGrade">
+                  <option value="ALL">Todas</option>
+                  <option value="5º Ano" selected>5º Ano</option><option value="6º Ano">6º Ano</option>
+                  <option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option>
+                </select>
+              </label>
+              <label class="field">Nível
+                <select id="exLevel" name="exLevel"><option value="ALL">Todos</option><option value="Básico">Básico</option><option value="Intermediário">Intermediário</option><option value="Desafio">Desafio</option></select>
+              </label>
+              <label class="field">Formato
+                <select id="exQType" name="exQType"><option value="ALL">Mista</option><option value="MULTIPLA">Somente Múltipla Escolha</option><option value="DISSERTATIVA">Somente Dissertativas</option></select>
+              </label>
+              <label class="field">Nº de Questões
+                <input type="number" id="exCount" name="exCount" min="1" max="25" value="4">
+              </label>
+            </div>
+            <div id="examManualFields" style="display:none;">
+              <div class="stat-top" style="margin-bottom:6px;">
+                <span style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">Marque exatamente as questões desta prova:</span>
+                <span class="badge b-indigo" id="manualSelectedCount">0 selecionada(s)</span>
+              </div>
+              <div class="manual-picker" id="manualQuestionPicker"></div>
+            </div>
+            <div class="form-grid" style="grid-template-columns: 1fr auto; align-items:end;">
+              <label class="field">Instruções da Prova
+                <input type="text" id="exInstructions" name="exInstructions" value="Leia atentamente cada questão antes de assinalar. Utilize caneta azul ou preta.">
+              </label>
+              <button type="submit" class="btn btn-primary">Gerar e Salvar Prova</button>
+            </div>
+            <label class="check-inline">
+              <input type="checkbox" id="exIncludeBubbleSheet" name="exIncludeBubbleSheet" checked>
+              Incluir Cartão-Resposta (folha A-D) na folha A4
+            </label>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>Provas Salvas no SQLite</h2></div>
+          <div id="savedExamsList"></div>
+        </section>
+
+        <section class="panel" id="examPreviewPanel" style="display:none;">
+          <div class="panel-header">
+            <h2 id="examPreviewTitle">Pré-visualização A4</h2>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnToggleBubblePreview">Cartão-Resposta: ON</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnTogglePreviewKey">Ver Gabarito na Prévia</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnPrintExamStudent">Imprimir Prova (Aluno)</button>
+              <button type="button" class="btn btn-success btn-sm" id="btnPrintExamKey">Imprimir Gabarito (Professor)</button>
+            </div>
+          </div>
+          <div id="examPreviewCanvas"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO PROFESSOR — ABA 3: CORRIGIR TURMA (ULTRA-RÁPIDO!)        -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewGrader" data-role-only="teacher">
+        <section class="panel highlight">
+          <div class="panel-header">
+            <h2>Corretor Ultra-Rápido de Provas Impressas</h2>
+            <span class="badge b-green" id="graderProgressSummary">0/0 corrigidos</span>
+          </div>
+          <div class="form-grid">
+            <label class="field">1. Escolha a Prova Aplicada
+              <select id="graderExamSelect" name="graderExamSelect"></select>
+            </label>
+            <label class="field">2. Escolha a Turma
+              <select id="graderClassroomSelect" name="graderClassroomSelect"></select>
+            </label>
+            <div class="stat-row" style="margin:0; padding:8px 12px;">
+              <div class="stat-top" style="font-size:0.82rem;"><strong>Média da Turma nesta Prova</strong><span class="badge b-indigo" id="graderClassAvgBadge">0%</span></div>
+              <div class="progress-track"><div class="progress-fill good" id="graderClassAvgBar" style="width:0%;"></div></div>
+            </div>
+          </div>
+
+          <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin:6px 0;">3. Fila da Turma (clique no aluno ou deixe avançar automaticamente):</div>
+          <div class="queue-strip" id="graderQueue"></div>
+
+          <div class="quiz-q-box" style="margin-bottom:0;">
+            <div class="panel-header" style="margin-bottom:10px;">
+              <div>
+                <span class="badge b-indigo">Corrigindo Agora</span>
+                <strong id="graderActiveStudentName" style="font-size:1.05rem; margin-left:8px;">—</strong>
+              </div>
+              <div class="btn-row">
+                <span class="badge b-amber" id="graderLiveScore">0/0 (0%)</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnGraderFillAllRight">Tudo Certo (100%)</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnGraderClear">Limpar</button>
+              </div>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: 1fr auto; align-items:end; margin-bottom:10px;">
+              <label class="field">⚡ Digitação Relâmpago pelo Teclado (digite as letras marcadas pelo aluno, ex.: BACD, e aperte Enter)
+                <input type="text" id="graderQuickInput" name="graderQuickInput" class="quick-keys-input" autocomplete="off" placeholder="Ex.: BACD">
+              </label>
+              <button type="button" class="btn btn-success" id="btnSubmitAndNext" style="height:50px;">Salvar &amp; Próximo Aluno ➔</button>
+            </div>
+
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">Ou clique diretamente nas bolinhas (verde = acertou | vermelho = errou):</div>
+            <div class="grader-grid" id="graderBubblesGrid"></div>
+          </div>
+        </section>
+
+        <section class="panel" id="graderInsightsPanel">
+          <div class="panel-header">
+            <h2>Diagnóstico Instantâneo desta Prova</h2>
+          </div>
+          <div id="graderHardestList"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO PROFESSOR — ABA 4: BANCO & GERADOR DE QUESTÕES           -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewBank" data-role-only="teacher">
+        <section class="panel highlight">
+          <div class="panel-header">
+            <h2>Estúdio Gerador de Questões Inéditas (100% Offline)</h2>
+            <span class="badge b-indigo" id="genScopeBadge">Motor Paramétrico BNCC</span>
+          </div>
+          <div class="form-grid">
+            <label class="field">Tema / Habilidade BNCC
+              <select id="genTemplate" name="genTemplate"></select>
+            </label>
+            <label class="field">Quantidade
+              <select id="genCount" name="genCount"><option value="3" selected>3 questões inéditas</option><option value="5">5 questões inéditas</option><option value="8">8 questões inéditas</option></select>
+            </label>
+            <div class="btn-row" style="align-items:end;">
+              <button type="button" class="btn btn-secondary" id="btnGenPreview">Gerar Prévia</button>
+              <button type="button" class="btn btn-primary" id="btnGenSaveNow">Gerar e Salvar no Banco</button>
+            </div>
+          </div>
+          <div id="genPreviewWrap" style="display:none; margin-top:12px;">
+            <div class="panel-header" style="margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">Prévia das Questões Geradas</strong>
+              <button type="button" class="btn btn-success btn-sm" id="btnSavePreviewedGen">Salvar Todas no SQLite</button>
+            </div>
+            <div id="genPreviewList"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>Cadastrar Nova Questão Manualmente</h2></div>
+          <form id="newQuestionForm">
+            <div class="form-grid">
+              <label class="field">Disciplina *
+                <select id="nqSubject" name="nqSubject"><option value="Matemática">Matemática</option><option value="Língua Portuguesa">Língua Portuguesa</option><option value="Ciências">Ciências</option><option value="História">História</option><option value="Geografia">Geografia</option></select>
+              </label>
+              <label class="field">Série *
+                <select id="nqGrade" name="nqGrade"><option value="Educação Infantil">Educação Infantil</option><option value="1º Ano">1º Ano</option><option value="2º Ano">2º Ano</option><option value="3º Ano">3º Ano</option><option value="4º Ano">4º Ano</option><option value="5º Ano" selected>5º Ano</option><option value="6º Ano">6º Ano</option><option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option><option value="EJA">EJA</option></select>
+              </label>
+              <label class="field">Código BNCC <input type="text" id="nqBncc" name="nqBncc" placeholder="Ex.: EF05MA07"></label>
+              <label class="field">Nível <select id="nqLevel" name="nqLevel"><option value="Básico">Básico</option><option value="Intermediário">Intermediário</option><option value="Desafio">Desafio</option></select></label>
+              <label class="field">Formato <select id="nqType" name="nqType"><option value="MULTIPLA">Múltipla Escolha (A-D)</option><option value="DISSERTATIVA">Dissertativa</option></select></label>
+            </div>
+            <label class="field" style="margin-bottom:10px;">Enunciado * <textarea id="nqStem" name="nqStem" rows="2" required></textarea></label>
+            <div id="nqOptsWrap" class="form-grid">
+              <label class="field">Alternativa A <input type="text" id="nqA" name="nqA"></label>
+              <label class="field">Alternativa B <input type="text" id="nqB" name="nqB"></label>
+              <label class="field">Alternativa C <input type="text" id="nqC" name="nqC"></label>
+              <label class="field">Alternativa D <input type="text" id="nqD" name="nqD"></label>
+              <label class="field">Correta <select id="nqCorrectIdx" name="nqCorrectIdx"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+            </div>
+            <div class="form-grid" style="grid-template-columns: 1fr 1.5fr auto; align-items:end;">
+              <label class="field">Gabarito * <input type="text" id="nqAnswer" name="nqAnswer" required></label>
+              <label class="field">Explicação <input type="text" id="nqExplanation" name="nqExplanation"></label>
+              <button type="submit" class="btn btn-primary">Salvar Questão</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>Questões Cadastradas (<span id="bankTotalLabel">0</span>)</h2></div>
+          <div class="form-grid" style="margin-bottom:14px;">
+            <label class="field">Buscar <input type="text" id="bankSearch" name="bankSearch" placeholder="Enunciado, BNCC..."></label>
+            <label class="field">Disciplina <select id="bankFilterSubject" name="bankFilterSubject"><option value="ALL">Todas</option><option value="Matemática">Matemática</option><option value="Língua Portuguesa">Língua Portuguesa</option><option value="Ciências">Ciências</option><option value="História">História</option><option value="Geografia">Geografia</option></select></label>
+            <label class="field">Série <select id="bankFilterGrade" name="bankFilterGrade"><option value="ALL">Todas</option><option value="5º Ano">5º Ano</option><option value="6º Ano">6º Ano</option><option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option></select></label>
+            <label class="field">Nível <select id="bankFilterLevel" name="bankFilterLevel"><option value="ALL">Todos</option><option value="Básico">Básico</option><option value="Intermediário">Intermediário</option><option value="Desafio">Desafio</option></select></label>
+          </div>
+          <div id="bankList"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO PROFESSOR — ABA 5: TURMAS, RADAR BNCC & CHAVES           -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewTeacherAnalytics" data-role-only="teacher">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Radar Pedagógico &amp; Habilidades BNCC</h2>
+            <div class="btn-row">
+              <select id="tAnalyticsScope" name="tAnalyticsScope" style="width:auto;" aria-label="Filtrar por turma"></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnExportReportCsv">Boletim CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnPreviewClassReport">Relatório A4 da Turma</button>
+            </div>
+          </div>
+          <div id="tAnalyticsSubjects"></div>
+          <h3 style="margin:14px 0 8px; font-size:0.95rem;">Habilidades BNCC (Prioridade para Reforço Impresso)</h3>
+          <div id="tAnalyticsBncc"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Gestão de Turmas &amp; Estudantes</h2>
+            <span class="badge b-indigo" id="teacherClassroomsBadge">Minhas Turmas</span>
+          </div>
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom:14px;">
+            <form id="newClassroomForm" data-coord-only="true" class="quiz-q-box" style="margin:0;">
+              <div style="font-weight:800; font-size:0.88rem; margin-bottom:8px;">+ Nova Turma</div>
+              <div class="form-grid" style="margin-bottom:8px;">
+                <label class="field">Nome * <input type="text" id="clName" name="clName" placeholder="Ex.: 5º Ano C" required></label>
+                <label class="field">Série <select id="clGrade" name="clGrade"><option value="5º Ano">5º Ano</option><option value="6º Ano">6º Ano</option><option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option></select></label>
+                <label class="field">Turno <select id="clShift" name="clShift"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option></select></label>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-sm">Adicionar Turma</button>
+            </form>
+            <form id="newStudentForm" data-coord-only="true" class="quiz-q-box" style="margin:0;">
+              <div style="font-weight:800; font-size:0.88rem; margin-bottom:8px;">+ Novo Estudante</div>
+              <div class="form-grid" style="margin-bottom:8px;">
+                <label class="field">Nome/Código * <input type="text" id="stName" name="stName" placeholder="Ex.: Estudante 05" required></label>
+                <label class="field">Turma <select id="stClassroom" name="stClassroom"></select></label>
+                <label class="field">Código <input type="text" id="stCode" name="stCode" placeholder="5A-05"></label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Cadastrar Estudante</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Estudante</th><th>Turma</th><th>Aulas</th><th>Avaliações</th><th>Acerto Médio</th><th>XP / Nível</th><th>Ação</th></tr></thead>
+              <tbody id="studentsSummaryBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel highlight" id="teachersAdminPanel" data-coord-only="true">
+          <div class="panel-header">
+            <h2>Gestão de Professores, Disciplinas &amp; Anos/Turmas (Coordenação)</h2>
+            <span class="badge b-green">Isolamento por Disciplina + Ano Ativo no Servidor</span>
+          </div>
+          <form id="newTeacherForm" class="form-grid" style="margin-bottom:14px;">
+            <label class="field">Nome do Professor * <input type="text" id="tName" name="tName" placeholder="Ex.: Prof. Ricardo (Geografia)" required></label>
+            <label class="field">Disciplina Autorizada *
+              <select id="tSubject" name="tSubject">
+                <option value="Matemática">Matemática (Exclusivo)</option>
+                <option value="Geografia">Geografia (Exclusivo)</option>
+                <option value="Língua Portuguesa">Língua Portuguesa (Exclusivo)</option>
+                <option value="Ciências">Ciências (Exclusivo)</option>
+                <option value="História">História (Exclusivo)</option>
+                <option value="ALL">Coordenação (Todas)</option>
+              </select>
+            </label>
+            <label class="field">Ano(s) / Turmas Liberadas *
+              <select id="tGrades" name="tGrades">
+                <option value="5º Ano">5º Ano (todas as turmas do 5º Ano)</option>
+                <option value="6º Ano">6º Ano (todas as turmas do 6º Ano)</option>
+                <option value="7º Ano">7º Ano (todas as turmas do 7º Ano)</option>
+                <option value="8º Ano">8º Ano (todas as turmas do 8º Ano)</option>
+                <option value="9º Ano">9º Ano (todas as turmas do 9º Ano)</option>
+                <option value="5º Ano,6º Ano">5º Ano + 6º Ano</option>
+                <option value="7º Ano,8º Ano,9º Ano">7º ao 9º Ano</option>
+                <option value="1º Ano,2º Ano,3º Ano,4º Ano">1º ao 4º Ano</option>
+                <option value="ALL">Todos os Anos (Coordenação / Multi)</option>
+              </select>
+            </label>
+            <label class="field">Chave de acesso (mínimo 14 caracteres) * <input type="password" id="tKey" name="tKey" minlength="14" maxlength="256" autocomplete="new-password" placeholder="Defina uma chave forte" required></label>
+            <div style="display:flex; align-items:end;"><button type="submit" class="btn btn-primary" style="width:100%;">Criar Chave</button></div>
+          </form>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead><tr><th>Professor / Perfil</th><th>Disciplina</th><th>Ano(s) / Turmas</th><th>Chave / PIN</th><th>Nível</th><th>Ação</th></tr></thead>
+              <tbody id="teachersAdminBody"></tbody>
+            </table>
+          </div>
+          <div class="btn-row" style="border-top:1px solid var(--border); padding-top:12px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportBackup">Exportar Backup (.json)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnImportBackup">Restaurar Backup (.json)</button>
+            <input type="file" id="importBackupFile" name="importBackupFile" accept=".json,application/json" style="display:none;">
+          </div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO ESTUDANTE — ABA 1: MINHAS AULAS & BARALHO 3D             -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewStudentLessons" data-role-only="student">
+        <section class="panel" style="padding:14px 18px;">
+          <div class="stat-top" style="margin-bottom:8px;">
+            <div>
+              <strong id="sTrackTitle">Minha Trilha de Estudos:</strong>
+              <span id="sTrackText" style="color:var(--text-muted); margin-left:4px;">0 de 0 aulas concluídas</span>
+            </div>
+            <div class="btn-row">
+              <span class="badge b-amber" id="sEnvBadge">Ambiente 3D: Multidisciplinar</span>
+              <span class="badge b-indigo" id="sXpBadge">0 XP • Explorador</span>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill good" id="sTrackBar" style="width:0%;"></div></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Aulas para Estudar</h2>
+            <button type="button" class="btn btn-warn btn-sm" id="btnStartDeck">Treinar Flashcards (Baralho 3D)</button>
+          </div>
+          <div class="form-grid" style="margin-bottom:14px;">
+            <label class="field">Buscar tema <input type="text" id="sFilterSearch" name="sFilterSearch" placeholder="Ex.: Frações, água..."></label>
+            <label class="field">Matéria (muda o 3D!)
+              <select id="sFilterSubject" name="sFilterSubject">
+                <option value="ALL">Todas as matérias</option>
+                <option value="Matemática">Matemática</option>
+                <option value="Língua Portuguesa">Língua Portuguesa</option>
+                <option value="Ciências">Ciências</option>
+                <option value="História">História</option>
+                <option value="Geografia">Geografia</option>
+              </select>
+            </label>
+            <label class="field">Progresso
+              <select id="sFilterStatus" name="sFilterStatus"><option value="ALL">Todas</option><option value="PENDING">Para Estudar</option><option value="COMPLETED">Concluídas ✓</option></select>
+            </label>
+          </div>
+          <div class="cards-grid" id="studentContentsGrid"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO ESTUDANTE — ABA 2: PRATICAR (SIMULADO)                   -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewQuiz" data-role-only="student">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Treinar com Simulado Interativo</h2>
+            <button type="button" class="btn btn-warn btn-sm" id="btnStartReviewQuiz">Revisar Meus Erros</button>
+          </div>
+          <div class="form-grid">
+            <label class="field">Matéria
+              <select id="quizSubject" name="quizSubject"><option value="ALL">Todas</option><option value="Matemática">Matemática</option><option value="Língua Portuguesa">Língua Portuguesa</option><option value="Ciências">Ciências</option><option value="História">História</option><option value="Geografia">Geografia</option></select>
+            </label>
+            <label class="field">Quantidade
+              <select id="quizCount" name="quizCount"><option value="3">3 questões</option><option value="5" selected>5 questões</option><option value="8">8 questões</option></select>
+            </label>
+            <div style="display:flex; align-items:end;"><button type="button" class="btn btn-primary" id="btnStartQuiz" style="width:100%;">Começar Simulado</button></div>
+          </div>
+        </section>
+
+        <section class="panel" id="quizStagePanel" style="display:none;">
+          <div class="panel-header">
+            <h2 id="quizStageTitle">Simulado em Andamento</h2>
+            <div class="btn-row"><span class="badge b-amber" id="quizTimerBadge">00:00</span><span class="badge b-indigo" id="quizProgressBadge">0/0</span></div>
+          </div>
+          <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" id="quizProgressBarFill" style="width:0%;"></div></div>
+          <div id="quizQuestionsContainer"></div>
+          <div class="btn-row" style="justify-content:space-between; margin-top:12px;">
+            <button type="button" class="btn btn-secondary" id="btnCancelQuiz">Cancelar</button>
+            <button type="button" class="btn btn-success" id="btnSubmitQuiz">Enviar Respostas</button>
+          </div>
+        </section>
+
+        <section class="panel" id="quizResultPanel" style="display:none;">
+          <div class="panel-header">
+            <h2>Meu Resultado</h2>
+            <div class="btn-row"><span class="badge b-indigo" id="quizTimeResult">00:00</span><span class="badge b-green" id="quizScoreBadge">0%</span></div>
+          </div>
+          <div id="quizResultDetails"></div>
+          <div class="btn-row" style="justify-content:flex-end; margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" id="btnRetryQuiz">Treinar Novamente</button></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>Meus Últimos Simulados</h2></div>
+          <div id="studentAttemptsHistory"></div>
+        </section>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- PORTAL DO ESTUDANTE — ABA 3: MEU PROGRESSO                         -->
+      <!-- ================================================================== -->
+      <div class="view" id="viewStudentProgress" data-role-only="student">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Meu Desempenho por Matéria</h2>
+            <span class="badge b-indigo" id="sProgressLevelBadge">Explorador • 0 XP</span>
+          </div>
+          <div id="sAnalyticsSubjects"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><h2>Conteúdos para Revisar (BNCC)</h2></div>
+          <div id="sAnalyticsBncc"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- NAVEGAÇÃO MOBILE SEPARADA -->
+    <nav class="mobile-nav" data-role-only="teacher" aria-label="Menu mobile professor">
+      <button type="button" class="mob-tab active" data-view="viewTeacherAI">✨ IA</button>
+      <button type="button" class="mob-tab" data-view="viewTeacherLessons">Aulas</button>
+      <button type="button" class="mob-tab" data-view="viewExams">Provas</button>
+      <button type="button" class="mob-tab" data-view="viewGrader">Corrigir</button>
+      <button type="button" class="mob-tab" data-view="viewBank">Banco</button>
+      <button type="button" class="mob-tab" data-view="viewTeacherAnalytics">Turmas</button>
+    </nav>
+    <nav class="mobile-nav" data-role-only="student" aria-label="Menu mobile estudante">
+      <button type="button" class="mob-tab active" data-view="viewStudentLessons">Aulas</button>
+      <button type="button" class="mob-tab" data-view="viewQuiz">Simulado</button>
+      <button type="button" class="mob-tab" data-view="viewStudentProgress">Progresso</button>
+    </nav>
+  </div>
+
+  <!-- ====== MODAIS ====== -->
+  <!-- Modal Colar Texto & Estruturar Aula Automaticamente -->
+  <div class="modal-backdrop" id="pasteWizardModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:640px;">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <h2 style="margin:0;">Colar Texto e Estruturar Aula Automaticamente</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnClosePasteWizard">Fechar</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.85rem; color:var(--text-muted);">
+        Cole abaixo uma anotação de aula ou texto do livro didático. O EDUCA separa resumo, explicação, exemplo e gera flashcards automaticamente!
+      </p>
+      <form id="pasteWizardForm">
+        <div class="form-grid">
+          <label class="field">Título da Aula (opcional) <input type="text" id="pwTitle" name="pwTitle" placeholder="Ex.: Estados Físicos da Água"></label>
+          <label class="field">Série <select id="pwGrade" name="pwGrade"><option value="5º Ano">5º Ano</option><option value="6º Ano">6º Ano</option><option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option></select></label>
+        </div>
+        <label class="field" style="margin-bottom:14px;">Cole o Texto / Anotação Aqui *
+          <textarea id="pwRawText" name="pwRawText" rows="6" placeholder="Cole os parágrafos da aula aqui..." required></textarea>
+        </label>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="btnCancelPasteWizard">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Estruturar Aula Agora</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Editor Simplificado de Aula (com Flashcards Visuais!) -->
+  <div class="modal-backdrop" id="contentModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="panel-header" style="margin-bottom:10px;">
+        <h2 id="contentModalTitle" style="margin:0;">Nova Aula</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseContentModal">Fechar</button>
+      </div>
+      <form id="contentForm">
+        <input type="hidden" id="ncId" name="ncId" value="">
+        <div class="form-grid">
+          <label class="field">Disciplina
+            <select id="ncSubject" name="ncSubject"><option value="Matemática">Matemática</option><option value="Língua Portuguesa">Língua Portuguesa</option><option value="Ciências">Ciências</option><option value="História">História</option><option value="Geografia">Geografia</option></select>
+          </label>
+          <label class="field">Série
+            <select id="ncGrade" name="ncGrade"><option value="Educação Infantil">Educação Infantil</option><option value="1º Ano">1º Ano</option><option value="2º Ano">2º Ano</option><option value="3º Ano">3º Ano</option><option value="4º Ano">4º Ano</option><option value="5º Ano" selected>5º Ano</option><option value="6º Ano">6º Ano</option><option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option><option value="EJA">EJA</option></select>
+          </label>
+          <label class="field">Código BNCC (opcional) <input type="text" id="ncBncc" name="ncBncc" placeholder="Ex.: EF05MA07"></label>
+        </div>
+        <label class="field" style="margin-bottom:10px;">Título da Aula * <input type="text" id="ncTitle" name="ncTitle" required></label>
+        <label class="field" style="margin-bottom:10px;">Explicação para os Estudantes * <textarea id="ncBody" name="ncBody" rows="4" required></textarea></label>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <label class="field">Resumo Curto (gerado se ficar vazio) <input type="text" id="ncSummary" name="ncSummary"></label>
+          <label class="field">Exemplo Resolvido (opcional) <input type="text" id="ncExample" name="ncExample"></label>
+        </div>
+        <div style="margin-bottom:14px;">
+          <div class="panel-header" style="margin-bottom:6px;">
+            <strong style="font-size:0.86rem;">Flashcards Visuais (opcional)</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddFcRow">+ Adicionar Flashcard</button>
+          </div>
+          <div id="fcEditorList"></div>
+        </div>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="btnCancelContentModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveContentModal">Salvar Aula</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Leitor de Aula -->
+  <div class="modal-backdrop" id="lessonModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <div id="lessonBadges" class="btn-row"></div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseLesson">Fechar</button>
+      </div>
+      <h2 id="lessonTitle" style="margin:0 0 10px;"></h2>
+      <div id="lessonBody" style="white-space:pre-line; font-size:0.93rem; margin-bottom:14px;"></div>
+      <div id="lessonExampleBox" style="padding:12px 14px; border-radius:10px; background:var(--success-bg); margin-bottom:14px; font-size:0.88rem; white-space:pre-line;"></div>
+      <h3 style="margin:0 0 8px; font-size:0.95rem;">Flashcards Interativos (clique no cartão para virar)</h3>
+      <div id="lessonFlashcards" style="display:grid; gap:10px; margin-bottom:16px;"></div>
+      <div class="btn-row" style="justify-content:space-between;">
+        <div class="btn-row">
+          <button type="button" class="btn btn-success btn-sm" id="btnToggleCompleteLesson" data-role-only="student">Concluir Aula (+25 XP)</button>
+          <button type="button" class="btn btn-warn btn-sm" id="btnLessonPlanA4" data-role-only="teacher">Plano de Aula A4</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnEditLesson" data-role-only="teacher">Editar</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btnDeleteLesson" data-role-only="teacher">Excluir</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnPracticeFromLesson" data-role-only="student">Praticar Agora</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Baralho de Flashcards 3D Real -->
+  <div class="modal-backdrop" id="deckModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:580px;">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <h2 style="margin:0;">Treino de Flashcards (Baralho 3D)</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDeck">Fechar</button>
+      </div>
+      <div class="stat-top" style="margin-bottom:6px;"><span id="deckMetaBadge" class="badge b-indigo">BNCC</span><span id="deckCounter" style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">1/1</span></div>
+      <div class="progress-track"><div class="progress-fill good" id="deckProgressFill" style="width:0%;"></div></div>
+      <div class="deck-stage">
+        <div class="deck-card-3d" id="deckCard3d" role="button" tabindex="0">
+          <div class="deck-face front"><div class="flashcard-tag">PERGUNTA — CLIQUE PARA VIRAR EM 3D</div><div id="deckFrontText" style="font-size:1.1rem; font-weight:800;"></div></div>
+          <div class="deck-face back"><div class="flashcard-tag" style="color:var(--success);">RESPOSTA — AVALIE ABAIXO</div><div id="deckBackText" style="font-size:1.06rem; font-weight:700;"></div></div>
+        </div>
+      </div>
+      <div class="btn-row" id="deckControls" style="justify-content:space-between;">
+        <button type="button" class="btn btn-warn" id="btnDeckReview">Preciso Revisar (volta pro fim)</button>
+        <button type="button" class="btn btn-success" id="btnDeckKnow">Já Sei ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Prévia A4 -->
+  <div class="modal-backdrop" id="sheetPreviewModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:880px;">
+      <div class="panel-header" style="margin-bottom:12px;">
+        <h2 id="sheetPreviewTitle" style="margin:0;">Documento A4</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrintSheetNow">Imprimir / Salvar PDF</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseSheetPreview">Fechar</button>
+        </div>
+      </div>
+      <div id="sheetPreviewCanvas"></div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Questão -->
+  <div class="modal-backdrop" id="editQuestionModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2 style="margin:0 0 12px;">Editar Questão do Banco</h2>
+      <form id="editQuestionForm">
+        <input type="hidden" id="eqId" name="eqId" value="">
+        <input type="hidden" id="eqDraftIndex" name="eqDraftIndex" value="">
+        <div class="form-grid">
+          <label class="field">Disciplina <select id="eqSubject" name="eqSubject"><option value="Matemática">Matemática</option><option value="Língua Portuguesa">Língua Portuguesa</option><option value="Ciências">Ciências</option><option value="História">História</option><option value="Geografia">Geografia</option></select></label>
+          <label class="field">Série <select id="eqGrade" name="eqGrade"><option value="5º Ano">5º Ano</option><option value="6º Ano">6º Ano</option><option value="7º Ano">7º Ano</option><option value="8º Ano">8º Ano</option><option value="9º Ano">9º Ano</option></select></label>
+          <label class="field">BNCC <input type="text" id="eqBncc" name="eqBncc"></label>
+          <label class="field">Nível <select id="eqLevel" name="eqLevel"><option value="Básico">Básico</option><option value="Intermediário">Intermediário</option><option value="Desafio">Desafio</option></select></label>
+          <label class="field">Formato <select id="eqType" name="eqType"><option value="MULTIPLA">Múltipla Escolha</option><option value="DISSERTATIVA">Dissertativa</option></select></label>
+        </div>
+        <label class="field" style="margin-bottom:10px;">Enunciado * <textarea id="eqStem" name="eqStem" rows="3" required></textarea></label>
+        <div id="eqOptsWrap" class="form-grid">
+          <label class="field">A <input type="text" id="eqA" name="eqA"></label>
+          <label class="field">B <input type="text" id="eqB" name="eqB"></label>
+          <label class="field">C <input type="text" id="eqC" name="eqC"></label>
+          <label class="field">D <input type="text" id="eqD" name="eqD"></label>
+          <label class="field">Correta <select id="eqCorrectIdx" name="eqCorrectIdx"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+        </div>
+        <label class="field" style="margin-bottom:10px;">Gabarito * <input type="text" id="eqAnswer" name="eqAnswer" required></label>
+        <label class="field" style="margin-bottom:14px;">Explicação <input type="text" id="eqExplanation" name="eqExplanation"></label>
+        <div class="btn-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="btnCloseEditQuestion">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Configurar Motor de IA (Gemini / OpenAI / Groq / Ollama / Integrado) -->
+  <div class="modal-backdrop" id="aiConfigModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:620px;">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <h2 style="margin:0;">⚙ Configurar Motor de Inteligência Artificial</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseAiConfig">Fechar</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.84rem; color:var(--text-muted);">
+        O EDUCA funciona no <strong>Modo Integrado + Pesquisa Web</strong>. Para utilizar Gemini, OpenAI, Groq ou OpenRouter, configure a chave fora do navegador, por variável de ambiente ou pelo arquivo local protegido. O Ollama pode ser utilizado com uma URL base local, sem chave quando configurado assim.
+      </p>
+      <form id="aiConfigForm">
+        <div class="form-grid">
+          <label class="field">Provedor de IA
+            <select id="cfgAiProvider" name="cfgAiProvider">
+              <option value="auto">Automático (USA LLM se houver chave, senão Integrado + Web)</option>
+              <option value="gemini">Google Gemini API (com Google Search Grounding)</option>
+              <option value="openai_compat">OpenAI / Groq / OpenRouter / Ollama Local</option>
+              <option value="builtin">Somente EDUCA IA Integrada (Zero-Key + Wikipédia)</option>
+            </select>
+          </label>
+          <label class="field">Modelo
+            <input type="text" id="cfgAiModel" name="cfgAiModel" placeholder="Ex.: gemini-2.5-pro, gemini-2.5-flash, gpt-4.1">
+          </label>
+        </div>
+        <div class="form-grid">
+          <div class="field" style="padding:10px; border:1px solid var(--border); border-radius:10px;">
+            <strong>Chave API</strong>
+            <p style="margin:6px 0 0; font-size:0.78rem; color:var(--text-muted);">Por segurança, a chave não é digitada nem armazenada nesta interface. Configure GEMINI_API_KEY ou OPENAI_API_KEY no ambiente do servidor, ou use o arquivo local protegido data/ai-provider.env. Reinicie o EDUCA após alterar.</p>
+          </div>
+          <label class="field">URL Base (somente p/ Groq, OpenRouter ou Ollama)
+            <input type="text" id="cfgAiBaseUrl" name="cfgAiBaseUrl" placeholder="Ex.: http://127.0.0.1:11434/v1">
+          </label>
+        </div>
+        <label class="check-inline" style="margin-bottom:14px;">
+          <input type="checkbox" id="cfgAiWebSearch" name="cfgAiWebSearch" checked>
+          Ativar pesquisa Web real por padrão ao gerar questões
+        </label>
+        <div class="btn-row" style="justify-content:space-between;">
+          <span id="cfgAiKeyStatus" style="font-size:0.78rem; color:var(--text-muted);">Nenhuma chave externa detectada (Modo Integrado ativo)</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btnCancelAiConfig">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar Motor IA</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:430px;">
+      <h3 id="confirmTitle" style="margin:0 0 8px;">Confirmar Ação</h3>
+      <p id="confirmText" style="color:var(--text-muted); margin:0 0 16px;"></p>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" id="btnConfirmCancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmYes">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

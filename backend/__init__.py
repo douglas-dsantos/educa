@@ -1,0 +1,2 @@
+# EDUCA App Backend Package
+
